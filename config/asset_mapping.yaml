@@ -1,0 +1,19 @@
+# Device-to-grid map (versioned). Bus/branch index rules live in src/topology/asset_mapping.py.
+version: "1.0.0"
+
+# IED-n measures BUS-n and controls BRANCH-(n-1), the branch feeding BUS-n.
+# BUS-1 is the substation: its measurements come from the substation RTU itself.
+ied:
+  pattern: "IED-{n}"
+  buses: [2, 33]
+
+# Each RTU aggregates the IEDs of one feeder section.
+rtu:
+  RTU-01: [1, 2, 3, 4, 5, 6]
+  RTU-02: [7, 8, 9, 10, 11, 12]
+  RTU-03: [13, 14, 15, 16, 17, 18]
+  RTU-04: [19, 20, 21, 22]
+  RTU-05: [23, 24, 25]
+  RTU-06: [26, 27, 28, 29, 30, 31, 32, 33]
+
+controller: "SCADA-MASTER"

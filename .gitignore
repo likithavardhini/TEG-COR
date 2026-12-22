@@ -1,0 +1,33 @@
+# Python / tools
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+
+# Large generated data (rebuild with `python main.py generate ...`); ~1.3 GB locally
+data/simulated/*
+!data/simulated/.gitkeep
+data/events/
+data/graphs/
+
+# Small, reproducible outputs that ARE kept in the repo:
+#   models/            trained models (~4 MB), so the demo and dashboard work without retraining
+#   data/processed/    labels and manifests of the benchmark datasets
+#   data/results/      test metrics, predictions, SHAP summaries, benchmark tables
+
+# Personal notes and one-off scenario files
+PROJECT_CONTEXT.md
+PROJECT_CONTEXT.json
+docs/scenario_commands.md
+config/fault_basic.yaml
+config/fault_branch10_30s.yaml
+config/load_increase_22pct_bus8_bus9.yaml
+*.zip
+*.docx
+
+# OS / editor
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/

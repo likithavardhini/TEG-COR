@@ -1,0 +1,225 @@
+{
+  "all_windows": {
+    "n": 193,
+    "accuracy": 0.9844559585492227,
+    "macro_f1": 0.9827940710341492,
+    "incident_recall": 0.9813084112149533,
+    "benign_false_alarm_rate": 0.0,
+    "pr_auc": 0.9916711055154716,
+    "brier_binary": 0.01060952132546203,
+    "brier_multi": 0.026911716623819814,
+    "ece": 0.010057598885104952,
+    "per_class": {
+      "BENIGN": {
+        "precision": 0.9772727272727273,
+        "recall": 1.0,
+        "f1": 0.9885057471264368,
+        "n": 86
+      },
+      "PHYSICAL_FAULT": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "n": 27
+      },
+      "CYBER_ATTACK": {
+        "precision": 0.9811320754716981,
+        "recall": 0.9811320754716981,
+        "f1": 0.9811320754716981,
+        "n": 53
+      },
+      "MIXED_CYBER_PHYSICAL": {
+        "precision": 1.0,
+        "recall": 0.9259259259259259,
+        "f1": 0.9615384615384616,
+        "n": 27
+      }
+    },
+    "confusion": [
+      [
+        86,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        27,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        52,
+        0
+      ],
+      [
+        1,
+        0,
+        1,
+        25
+      ]
+    ]
+  },
+  "ci": {
+    "accuracy": [
+      0.9639128518775707,
+      1.0
+    ],
+    "macro_f1": [
+      0.9595677803359973,
+      1.0
+    ],
+    "incident_recall": [
+      0.9509803921568627,
+      1.0
+    ],
+    "benign_false_alarm_rate": [
+      0.0,
+      0.0
+    ],
+    "brier_binary": [
+      8.857782080221815e-05,
+      0.026761933723067035
+    ],
+    "brier_multi": [
+      0.00018516807570323986,
+      0.061483762741591654
+    ],
+    "ece": [
+      0.0006577499071091564,
+      0.028048973927611017
+    ]
+  },
+  "alerted_windows_only": {
+    "n": 149,
+    "accuracy": 0.9932885906040269,
+    "macro_f1": 0.9927170868347339,
+    "incident_recall": 1.0,
+    "benign_false_alarm_rate": 0.0,
+    "pr_auc": 0.9999999999999999,
+    "brier_binary": 0.0003153000032739099,
+    "brier_multi": 0.008012352108375516,
+    "ece": 0.010141004420298229,
+    "per_class": {
+      "BENIGN": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "n": 44
+      },
+      "PHYSICAL_FAULT": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "n": 27
+      },
+      "CYBER_ATTACK": {
+        "precision": 0.9811320754716981,
+        "recall": 1.0,
+        "f1": 0.9904761904761905,
+        "n": 52
+      },
+      "MIXED_CYBER_PHYSICAL": {
+        "precision": 1.0,
+        "recall": 0.9615384615384616,
+        "f1": 0.9803921568627451,
+        "n": 26
+      }
+    },
+    "confusion": [
+      [
+        44,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        27,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        52,
+        0
+      ],
+      [
+        0,
+        0,
+        1,
+        25
+      ]
+    ]
+  },
+  "missed_incidents": 2,
+  "accuracy_by_subtype": {
+    "BRANCH_FAULT": [
+      27,
+      27
+    ],
+    "CI_FDI": [
+      7,
+      9
+    ],
+    "CI_REPLAY": [
+      9,
+      9
+    ],
+    "COMM_DEGRADATION": [
+      19,
+      19
+    ],
+    "CONTROL_INJECTION": [
+      11,
+      11
+    ],
+    "DOS": [
+      11,
+      11
+    ],
+    "FAULT_DOS": [
+      9,
+      9
+    ],
+    "FDI": [
+      10,
+      11
+    ],
+    "LOAD_RAMP": [
+      10,
+      10
+    ],
+    "LOAD_STEP": [
+      9,
+      9
+    ],
+    "MULTI_FDI": [
+      9,
+      9
+    ],
+    "NONE": [
+      38,
+      38
+    ],
+    "RECONFIGURATION": [
+      9,
+      9
+    ],
+    "REPLAY": [
+      12,
+      12
+    ]
+  },
+  "rules_only_accuracy": 0.927461139896373,
+  "attack_type_accuracy": 0.95,
+  "status_counts": {
+    "CONFIRMED_ALERT": 105,
+    "NO_INCIDENT": 86,
+    "NO_ALERT": 2
+  },
+  "accuracy_when_not_uncertain": 0.9947643979057592
+}

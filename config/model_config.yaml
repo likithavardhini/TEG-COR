@@ -1,0 +1,28 @@
+# M7 hybrid fusion (spec Sections 7.4, 10.3, 10.4, 11)
+version: "1.0.0"
+seed: 7
+
+windows:
+  pre_seconds: 15.0              # W_pre
+  post_seconds: 30.0             # W_post: the verdict is issued this long after the first alert
+  quiet_seconds: 10.0            # an alert elsewhere after this much silence starts its own window
+  min_observed_seconds: 5.0      # a window counts as the incident only if it sees this much after onset
+
+# Engineering weights alpha_k, fixed by hand (not fitted), one per rule in src/correlation/rule_engine.py.
+rules:
+  BENIGN: {quiet: 0.8, load_or_switching: 0.6, congestion: 0.6}
+  PHYSICAL_FAULT: {protection_clean: 0.8, supply_loss_clean: 0.3}
+  CYBER_ATTACK: {fdi: 0.9, unauthorized_control: 0.9, dos: 0.8, replay: 0.9, forged_trip: 0.6}
+  MIXED_CYBER_PHYSICAL: {masked_control: 0.9, fault_with_comm_loss: 0.9}
+
+lightgbm:
+  folds: 5
+  fixed: {n_estimators: 200, subsample: 0.8, subsample_freq: 1, colsample_bytree: 0.6, reg_lambda: 1.0, class_weight: balanced}
+  grid:                          # chosen by grouped CV log loss on the training split only
+    num_leaves: [7, 15, 31]
+    min_child_samples: [10, 25]
+    learning_rate: [0.03, 0.08]
+
+stacker: {C: 1.0, eps_clip: 1.0e-6}
+abstain: {min_top_probability: 0.55, max_normalized_entropy: 0.80}
+bootstrap: {samples: 2000, confidence: 0.95}

@@ -1,0 +1,79 @@
+# Example: your own physical fault. Run it with
+#   .venv\Scripts\python.exe main.py simulate --config config/my_fault.yaml --out data/simulated/custom
+# Copy of attack_config.yaml with the attack switched off and one fault added under "actions".
+experiment:
+  name: "my_fault_branch8"        # folder name of the run; change it for each new scenario
+  version: "1.1.0"
+  seed: 7                         # change the seed to get different sensor noise
+
+simulation:
+  mode: "physical_fault"
+  duration_seconds: 180.0
+  step_seconds: 1.0
+
+grid:
+  network: "ieee33"
+  base_kv: 12.66
+  voltage_limits_pu: {min: 0.95, max: 1.05}
+  sensor_noise: {vm_pu_std: 0.003, p_mw_rel_std: 0.015, q_mvar_rel_std: 0.015, i_ka_rel_std: 0.015}
+
+attack:
+  enabled: false                  # true = add the FDI attack described in attack_config.yaml
+  type: "FDI"
+  campaign_type: "single"
+  target_bus: "BUS-18"
+  measurement: "vm_pu"
+  intensity: "medium"
+  mode: "relative"
+  direction: 1
+  start_time_seconds: 60.0
+  duration_seconds: 30.0
+
+actions:
+  - type: "BRANCH_FAULT"
+    branch: "BRANCH-8"            # the faulted line (BRANCH-1 to BRANCH-32; BRANCH-k joins BUS-k and BUS-(k+1) up to k = 17)
+    time: 60.0                    # fault starts at 60 s
+    protection_delay_s: 1.0       # the relay trips the line 1 s later
+    fault_p_mw: 2.0               # fault severity (power drawn by the fault)
+    fault_q_mvar: 4.0
+    report_pickup: true           # false = the relay's pickup message never reaches the control centre
+    report_trip: true             # false = the trip message never arrives
+    # restore: {tie: "BRANCH-33", delay_s: 15.0}   # optional: close a tie line 15 s after the trip
+
+  # More action types. Remove the "#" in front of a block to add it to the run; you can combine several.
+  # Harmless load change: all loads (buses: null) or some buses go up 15% at 50 s, over 10 s.
+  # - {type: "LOAD_CHANGE", start: 50.0, magnitude: 0.15, ramp_seconds: 10.0, buses: null}
+  # Authorized switching by the operator: close tie line BRANCH-34, then open BRANCH-12.
+  # - {type: "SWITCHING", commands: [{time: 40.0, target: "BRANCH-34", action: "close"}, {time: 42.0, target: "BRANCH-12", action: "open"}]}
+  # Harmless network congestion on some devices.
+  # - {type: "COMM_DEGRADATION", start: 40.0, duration: 60.0, devices: ["IED-7", "IED-8"], loss_rate: 0.05, extra_latency_ms: 80.0, extra_jitter_ms: 5.0}
+  # Cyberattack, unauthorized command: a rogue host opens BRANCH-22 at 70 s.
+  # - {type: "CONTROL_INJECTION", target_branch: "BRANCH-22", action: "open", time: 70.0}
+  # Cyberattack, false data injection: BUS-11 voltage readings falsified (intensity low/medium/high; mode relative/additive/ramp).
+  # - {type: "FDI", target_bus: "BUS-11", start_time: 60.0, duration: 40.0, intensity: "medium", mode: "relative", direction: -1}
+  # Cyberattack, denial of service: 80% of IED-2's packets dropped from 60 s for 50 s.
+  # - {type: "DOS", targets: ["IED-2"], start: 60.0, duration: 50.0, loss_rate: 0.8, extra_latency_ms: 200.0}
+  # Cyberattack, replay: IED-4 resends what it recorded 60 s earlier, for 60 s.
+  # - {type: "REPLAY", targets: ["IED-4"], start: 70.0, duration: 60.0, record_offset_s: 60.0}
+
+operating_conditions:
+  load_profile: "normal"
+  load_scale_factor: 1.0
+
+communication:
+  condition: "normal"
+  latency_ms: 10.0
+  jitter_ms: 2.0
+  packet_loss_rate: 0.0
+  clock_uncertainty_ms: 5.0
+
+correlation:
+  window_seconds: 30.0
+  temporal_decay_tau_seconds: 10.0
+  spatial_decay_lambda_hops: 2.0
+  clock_tolerance_kappa: 1.0
+  abstain_confidence_threshold: 0.55
+
+monitoring:
+  observe_all_supported_categories: true
+  detector_inputs_exclude_ground_truth: true

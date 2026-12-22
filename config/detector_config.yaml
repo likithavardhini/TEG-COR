@@ -1,0 +1,27 @@
+# Detector settings. These are operator-side parameters: nothing here comes from the scenario.
+version: "1.0.0"
+clock_uncertainty_ms: 5.0        # time-sync spec of the OT network (sigma_clk per event)
+
+physical:
+  sensor_sigma:                  # sensor accuracy class, from device datasheets
+    vm_pu_std: 0.003
+    p_mw_rel_std: 0.015
+    q_mvar_rel_std: 0.015
+  alpha_per_step: 0.001          # family-wise false-alarm probability per step for max |r_N|
+  persistence_steps: 3           # same bus over threshold for this many consecutive steps
+  step_alpha_per_sample: 0.001   # family-wise false-alarm probability per sample for bus voltage steps
+  calibration_seeds: [101, 102, 103, 104, 105]   # benign runs, disjoint from evaluation seeds
+  threshold_file: "models/physical_threshold.json"
+
+cyber:
+  window_seconds: 5.0
+  reemit_seconds: 5.0            # while a condition persists, report it again at most this often
+  latency_baseline_ms: 10.0
+  latency_max_ms: 250.0
+  nominal_loss_rate: 0.01
+  nominal_jitter_ms: 2.0
+  timestamp_tolerance_ms: 50.0
+  thresholds: {D: 0.2, L: 0.3, R: 0.2, A: 0.0, Q: 0.1}
+
+control:
+  response_window_seconds: 3.0

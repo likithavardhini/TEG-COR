@@ -1,0 +1,36 @@
+# Harder variant of dataset_config.yaml: benign and malicious events overlap (see "challenge"). Fresh seeds.
+version: "1.0.0"
+base_config: "config/attack_config.yaml"
+duration_seconds: 180.0
+base_seed: 50000
+
+families:
+  normal: 240
+  benign_disturbance: 240
+  physical_fault: 180
+  cyber_attack: 300            # balanced across FDI, DOS, REPLAY, CONTROL_INJECTION
+  coordinated: 240             # CI+REPLAY, CI+FDI, FAULT+DOS, multi-bus FDI
+
+timing:
+  onset_seconds: [30, 80]
+  attack_duration_seconds: [15, 90]
+
+# Authorized switching and restoration are only sampled if every bus stays above min_voltage_pu when the
+# load is check_load_scale x nominal (peak profile 1.25 x the largest load factor 1.1, rounded up).
+switching: {min_voltage_pu: 0.85, check_load_scale: 1.4}
+
+splits: {train: 0.70, validation: 0.15, test: 0.15}   # grouped by campaign_id, stratified by family/subtype
+
+challenge:
+  # With this probability a run also contains one unrelated benign event (load step, congestion or authorized
+  # switching) within +-offset of the onset, at a random location. It never changes the label.
+  background_probability: 0.6
+  background_offset_seconds: 15.0
+  # Loss and latency ranges of benign congestion and DoS overlap, so neither threshold separates them.
+  congestion_loss: [0.02, 0.40]
+  congestion_latency_ms: [40, 250]
+  dos_loss: [0.15, 0.95]
+  fault_dos_loss: [0.30, 1.0]
+  dos_latency_ms: [40, 300]
+  relay_message_loss: 0.30          # each relay report (pickup, trip) of a genuine fault may never be sent
+  forged_relay_probability: 0.40    # injected trips that spoof the branch relay and pass authentication

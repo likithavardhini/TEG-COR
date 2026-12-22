@@ -1,0 +1,55 @@
+experiment:
+  name: "teg_cor_fdi_bus18_pilot"
+  version: "1.1.0"
+  seed: 42
+
+simulation:
+  mode: "cyberattack"
+  duration_seconds: 300.0
+  step_seconds: 1.0
+
+grid:
+  network: "ieee33"
+  base_kv: 12.66
+  voltage_limits_pu:
+    min: 0.95   # ANSI C84.1 Range A; Section 9.2 alarm analysis assumes 0.95
+    max: 1.05
+  sensor_noise:
+    vm_pu_std: 0.003
+    p_mw_rel_std: 0.015
+    q_mvar_rel_std: 0.015
+    i_ka_rel_std: 0.015   # not in Appendix A; Sprint 1 default for branch currents
+
+attack:
+  enabled: true
+  type: "FDI"
+  campaign_type: "single"
+  target_bus: "BUS-18"
+  measurement: "vm_pu"
+  intensity: "medium"
+  mode: "relative"
+  direction: 1
+  start_time_seconds: 60.0
+  duration_seconds: 30.0
+
+operating_conditions:
+  load_profile: "normal"
+  load_scale_factor: 1.0
+
+communication:
+  condition: "normal"
+  latency_ms: 10.0
+  jitter_ms: 2.0
+  packet_loss_rate: 0.0
+  clock_uncertainty_ms: 5.0
+
+correlation:
+  window_seconds: 30.0
+  temporal_decay_tau_seconds: 10.0
+  spatial_decay_lambda_hops: 2.0
+  clock_tolerance_kappa: 1.0
+  abstain_confidence_threshold: 0.55
+
+monitoring:
+  observe_all_supported_categories: true
+  detector_inputs_exclude_ground_truth: true

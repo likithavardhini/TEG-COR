@@ -1,0 +1,22 @@
+# Temporal heterogeneous event graph (spec Sections 7.3 and 8).
+version: "1.0.0"
+window_seconds: 30.0              # W_corr
+temporal_decay_tau_seconds: 10.0  # tau
+spatial_decay_lambda_hops: 2.0    # lambda
+clock_tolerance_kappa: 1.0        # kappa
+max_topological_distance: 3       # d_max
+retention_seconds: 300.0          # W_retention for pruning dynamic event nodes
+# Physical events that need an explaining command. A voltage step that the state estimator finds
+# consistent (load change, legitimate switching nearby) is physics, not a conflict.
+context_event_types: [voltage_residual_high, power_residual_high, bus_deenergized, bus_reenergized]
+
+# Causal / structural compatibility matrix: (source type, relation, target type) -> c in (0, 1].
+# `source_events` / `target_events` restrict event_type; empty means any.
+compatibility:
+  - {source: CONTROL_EVENT, relation: PRECEDES, target: PHYSICAL_EVENT, c: 1.0,
+     source_events: [command_issued, unauth_command, protection_pickup, protection_trip]}
+  - {source: PHYSICAL_EVENT, relation: CONFLICTS_WITH, target: CONTROL_EVENT, c: 0.9,
+     source_events: [voltage_residual_high, power_residual_high, bus_deenergized, bus_reenergized],
+     target_events: [no_command_issued, command_without_response, state_change_without_command]}
+  - {source: CYBER_EVENT, relation: CORRELATES_WITH, target: PHYSICAL_EVENT, c: 0.6}
+  - {source: CYBER_EVENT, relation: CORRELATES_WITH, target: CONTROL_EVENT, c: 0.6}

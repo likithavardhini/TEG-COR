@@ -1,0 +1,56 @@
+{
+  "batch": "pilot_full",
+  "scale": 1.0,
+  "counts": {
+    "normal": 240,
+    "benign_disturbance": 240,
+    "physical_fault": 180,
+    "cyber_attack": 300,
+    "coordinated": 240
+  },
+  "runs": 1200,
+  "seconds": 591.0,
+  "dataset_config": {
+    "version": "1.0.0",
+    "base_config": "config/attack_config.yaml",
+    "duration_seconds": 180.0,
+    "base_seed": 1000,
+    "families": {
+      "normal": 240,
+      "benign_disturbance": 240,
+      "physical_fault": 180,
+      "cyber_attack": 300,
+      "coordinated": 240
+    },
+    "timing": {
+      "onset_seconds": [
+        30,
+        80
+      ],
+      "attack_duration_seconds": [
+        15,
+        90
+      ]
+    },
+    "switching": {
+      "min_voltage_pu": 0.85,
+      "check_load_scale": 1.4
+    },
+    "splits": {
+      "train": 0.7,
+      "validation": 0.15,
+      "test": 0.15
+    }
+  },
+  "class_counts": {
+    "BENIGN": 480,
+    "CYBER_ATTACK": 360,
+    "PHYSICAL_FAULT": 180,
+    "MIXED_CYBER_PHYSICAL": 180
+  },
+  "split_counts": {
+    "train": 842,
+    "validation": 179,
+    "test": 179
+  }
+}

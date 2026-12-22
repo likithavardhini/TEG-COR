@@ -1,0 +1,16 @@
+{
+  "tau_r": 4.410475591768363,
+  "sidak_threshold": 4.410475591768363,
+  "empirical_quantile": 4.362501925645899,
+  "alpha_per_step": 0.001,
+  "n_steps": 1500,
+  "benign_exceedance_rate": 0.0006666666666666666,
+  "benign_max_abs_rn": 4.4199898967869276,
+  "seeds": [
+    101,
+    102,
+    103,
+    104,
+    105
+  ]
+}
