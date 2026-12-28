@@ -78,7 +78,8 @@ def test_schema_rejects_invalid_records(bad):
 
 def test_detectors_cannot_receive_ground_truth():
     params = set(inspect.signature(run_detectors).parameters)
-    assert params == {"observed", "packets", "det_cfg", "tau_r", "run_tag"}
+    # `network` only names which feeder model to use; it carries no per-run ground truth.
+    assert params == {"observed", "packets", "det_cfg", "tau_r", "run_tag", "network"}
 
 
 # ---------- FDI pilot (Section 9.5 / 15.3) ----------

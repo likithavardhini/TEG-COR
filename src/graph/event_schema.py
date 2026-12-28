@@ -5,6 +5,8 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from src.topology.asset_mapping import branch_to_pp, bus_to_pp
+
 SCHEMA_VERSION = "1.0.0"
 FORBIDDEN_PROVENANCE_KEYS = {"attack_active", "attack_type", "target_bus", "applied_delta", "scenario_label",
                              "campaign_truth", "incident_class", "event_role", "ground_truth"}
@@ -31,15 +33,15 @@ class Event(BaseModel):
     @field_validator("bus_id")
     @classmethod
     def _bus(cls, v):
-        if v is not None and not re.fullmatch(r"BUS-([1-9]|[12]\d|3[0-3])", v):
-            raise ValueError(f"non-canonical bus_id {v!r}")
+        if v is not None:
+            bus_to_pp(v)                 # raises for a bus_id outside the active feeder's range
         return v
 
     @field_validator("branch_id")
     @classmethod
     def _branch(cls, v):
-        if v is not None and not re.fullmatch(r"BRANCH-([1-9]|[12]\d|3[0-7])", v):
-            raise ValueError(f"non-canonical branch_id {v!r}")
+        if v is not None:
+            branch_to_pp(v)
         return v
 
     @field_validator("asset_id")

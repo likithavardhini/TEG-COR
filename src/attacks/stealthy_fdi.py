@@ -34,7 +34,7 @@ import numpy as np
 import pandas as pd
 
 from src.detection.physical_detector import WLSEstimator
-from src.topology.asset_mapping import N_BUSES, N_RADIAL_BRANCHES, SLACK_BUS, DeviceMap, bus_to_pp, pp_to_branch
+from src.topology.asset_mapping import SLACK_BUS, DeviceMap, bus_to_pp, pp_to_branch
 
 
 @dataclass(frozen=True)
@@ -91,17 +91,18 @@ class ReadingModel:
         self.topo = e.topology(e.default_closed)
         self.ns = self.topo["ns"]
         self.i_base_ka = e.base_mva / (np.sqrt(3.0) * float(net.bus.vn_kv.iloc[0]))
-        self.lines = np.arange(N_RADIAL_BRANCHES)
+        self.n_bus = e.n_bus
+        self.lines = np.flatnonzero(e.default_closed)       # radial (in-service) branch indices
         nl = len(e.load_buses)
         self.kind = np.concatenate([e.meas_kind, ["i_ka"] * len(self.lines)])
         self.bus_id = np.concatenate([e.meas_bus_id, [None] * len(self.lines)]).astype(object)
-        self.branch_id = np.array([None] * (N_BUSES + 2 * nl) + [pp_to_branch(i) for i in self.lines], dtype=object)
+        self.branch_id = np.array([None] * (self.n_bus + 2 * nl) + [pp_to_branch(i) for i in self.lines], dtype=object)
         self.device = np.array([dmap.device_for_bus(b) if b is not None else dmap.branch_device[br]
                                 for b, br in zip(self.bus_id, self.branch_id)], dtype=object)
         self.slot = {k: i for i, k in enumerate(zip(self.kind, self.bus_id, self.branch_id))}
 
     def split(self, x):
-        Va = np.zeros(N_BUSES)
+        Va = np.zeros(self.n_bus)
         Va[self.ns] = x[:len(self.ns)]
         return Va, x[len(self.ns):]
 
@@ -145,10 +146,10 @@ class ReadingModel:
         cols = np.concatenate([np.arange(nth), nth + ns])          # unknowns: angles and |V| of non-slack buses
         for _ in range(20):
             h, H = e._h_and_H(Va, Vm, self.topo)
-            mis = np.concatenate([h[N_BUSES:N_BUSES + nb] - goal.real, h[N_BUSES + nb:] - goal.imag])
+            mis = np.concatenate([h[self.n_bus:self.n_bus + nb] - goal.real, h[self.n_bus + nb:] - goal.imag])
             if np.max(np.abs(mis)) < tol:
                 break
-            dx = np.linalg.solve(H[N_BUSES:][:, cols], -mis)
+            dx = np.linalg.solve(H[self.n_bus:][:, cols], -mis)
             Va[ns] += dx[:nth]
             Vm[ns] += dx[nth:]
         return np.concatenate([Va[ns], Vm])

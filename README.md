@@ -102,6 +102,23 @@ sees no residual. E10 reproduces this known vulnerability on this system and tes
 
 Run it with `python main.py stealthy-fdi`. Details and tables: [docs/E10_stealthy_fdi.md](docs/E10_stealthy_fdi.md).
 
+## Extension: a second feeder, no retraining
+
+Does the model learn incident physics, or just one feeder? To find out, the frozen `challenge_full` model —
+trained only on the IEEE 33-bus feeder — classifies incidents on the **IEEE 69-bus** feeder it has never seen,
+with nothing retrained or re-tuned.
+
+![Generalization to the IEEE 69-bus feeder](docs/images/generalization_ieee69.png)
+
+- **89.9% accuracy on the unseen feeder**, against 92.1% on the feeder it trained on — a two-point drop onto a
+  grid twice the size, with a different topology and impedances.
+- **The safety boundary transfers:** no attack is called a plain fault, and no fault a plain attack. Benign (100%)
+  and cyberattack (98%) recall are essentially unchanged.
+- This works because every feature is a topology-agnostic summary; only the pipeline's hard-coded "33 buses" had
+  to become the loaded feeder's actual size. The 33-bus results are unchanged (all 140 original tests still pass).
+
+Run it with `python main.py generalize`. Details: [docs/generalization.md](docs/generalization.md).
+
 ## Quick start
 
 Requires Python 3.12. The trained models are included, so nothing has to be generated first.
@@ -153,6 +170,8 @@ The stealthy-FDI extension (E10) needs only the trained model, not the datasets:
 ```bash
 python main.py stealthy-fdi            # writes data/results/stealthy_fdi/
 python scripts/make_e10_figures.py
+python main.py generalize              # IEEE 69-bus, writes data/results/generalization/
+python scripts/make_generalization_figures.py
 ```
 
 ### Tests
@@ -168,7 +187,7 @@ Tests that need the full generated dataset skip themselves when it is absent.
 ```
 main.py              command line: demo, simulate, detect, graph, generate, train, evaluate, benchmark, dashboard
 config/              grid, detector, graph, model and dataset settings; my_fault.yaml scenario template
-src/topology/        IEEE 33-bus network and bus/line <-> field-device mapping
+src/topology/        IEEE 33-bus and 69-bus networks, bus/line <-> field-device mapping
 src/simulation/      scenario runner, disturbances, power flow, load profiles
 src/attacks/         FDI, stealthy (residual-evading) FDI, DoS, replay, control injection
 src/telemetry/       sensor noise and OT packet emulator
@@ -176,7 +195,7 @@ src/detection/       physical, cyber and control detectors
 src/graph/           typed temporal event graph and its features
 src/correlation/     rules, hybrid fusion, incident windows, localizer
 src/training/        dataset generation, features, LightGBM, stacker, calibration
-src/evaluation/      benchmark, ablations, robustness and stealthy-FDI experiments, metrics
+src/evaluation/      benchmark, ablations, robustness, stealthy-FDI and cross-feeder experiments, metrics
 src/incident/        run analysis, incident reports, JSON/CSV/PDF export
 src/dashboard/       Streamlit app and figures
 models/              trained models used by the demo and dashboard
@@ -188,8 +207,10 @@ tests/               pytest suite
 
 ## Limitations
 
-- Everything is simulated, on one feeder with one fixed data split; scenario difficulty was chosen by the author,
-  so absolute scores do not transfer to a real grid.
+- Everything is simulated, with one fixed data split and scenario difficulty chosen by the author, so absolute
+  scores do not transfer to a real grid. The model is trained on the IEEE 33-bus feeder; it also classifies the
+  unseen IEEE 69-bus feeder at 89.9% ([docs/generalization.md](docs/generalization.md)), but both are radial,
+  single-substation feeders.
 - Stealthy (residual-evading) FDI defeats the physical detector (shown in [E10](docs/E10_stealthy_fdi.md)); the
   only mitigation evaluated is authenticating a fraction of the meters. No adaptive attacker that targets the
   authenticated set yet.

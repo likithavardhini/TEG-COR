@@ -309,6 +309,9 @@ def main() -> None:
     e10.add_argument("--workers", type=int, default=6)
     e10.add_argument("--buses", type=int, default=32, help="Number of load buses to attack in E10.1")
     e10.add_argument("--placements", type=int, default=8, help="Random authenticated-meter placements per fraction")
+    ge = sub.add_parser("generalize", help="Classify IEEE 69-bus incidents with the frozen 33-bus model (no retraining)")
+    ge.add_argument("--workers", type=int, default=6)
+    ge.add_argument("--repeats", type=int, default=3, help="Random seeds per scenario")
     args = ap.parse_args()
     if args.cmd == "demo":
         from src.demo import run_demo
@@ -318,6 +321,11 @@ def main() -> None:
         import json
         from src.evaluation.stealthy_fdi import run_e10
         print(json.dumps(run_e10(args.workers, args.buses, args.placements), indent=2))
+        return
+    if args.cmd == "generalize":
+        import json
+        from src.evaluation.generalization import run_generalization
+        print(json.dumps(run_generalization(args.workers, args.repeats), indent=2))
         return
     if args.cmd == "dashboard":
         import subprocess

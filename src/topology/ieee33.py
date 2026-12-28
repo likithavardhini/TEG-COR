@@ -1,12 +1,22 @@
-"""IEEE 33-bus network loader and feeder topology graph."""
+"""Feeder network loaders (IEEE 33-bus by default) and the feeder topology graph."""
 import networkx as nx
 import pandapower.networks as pn
 
-from src.topology.asset_mapping import pp_to_bus, pp_to_branch, validate_against_net
+from src.topology.asset_mapping import pp_to_bus, pp_to_branch, use_network_from, validate_against_net
+
+NETWORKS = ("ieee33", "ieee69")
 
 
-def load_network():
-    net = pn.case33bw()
+def load_network(name: str = "ieee33"):
+    """Load a feeder by name and set it as the active network for the id converters. Default: IEEE 33-bus."""
+    if name == "ieee33":
+        net = pn.case33bw()
+    elif name == "ieee69":
+        from src.topology.ieee69 import build_ieee69
+        net = build_ieee69()
+    else:
+        raise ValueError(f"Unknown network {name!r}; choose from {NETWORKS}")
+    use_network_from(net)
     validate_against_net(net)
     return net
 

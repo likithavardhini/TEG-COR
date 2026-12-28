@@ -16,7 +16,7 @@ import networkx as nx
 import yaml
 
 from src.graph.event_schema import SCHEMA_VERSION, Event
-from src.topology.asset_mapping import DeviceMap, N_RADIAL_BRANCHES
+from src.topology.asset_mapping import DeviceMap
 from src.topology.ieee33 import feeder_graph
 
 RELATIONS = {"OBSERVED_ON", "ASSOCIATED_WITH", "MEASURES", "CONTROLS", "CONNECTED_TO", "COMMUNICATES_WITH",

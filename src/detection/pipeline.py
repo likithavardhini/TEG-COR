@@ -19,7 +19,7 @@ from src.detection.physical_detector import (WLSEstimator, detect_physical, dete
 from src.graph.event_schema import Event
 from src.telemetry.cyber_emulator import received_telemetry
 from src.telemetry.event_normalizer import normalize
-from src.topology.asset_mapping import DeviceMap
+from src.topology.asset_mapping import DeviceMap, asset_config, use_network_from
 from src.topology.ieee33 import load_network
 
 
@@ -42,16 +42,17 @@ def load_threshold(det_cfg: dict) -> float:
     return float(json.loads(path.read_text(encoding="utf-8"))["tau_r"])
 
 
-@lru_cache(maxsize=1)
-def _static():
-    """Known network model and device map; read-only, so loaded once per process."""
-    net = load_network()
-    return net, DeviceMap(net)
+@lru_cache(maxsize=2)
+def _static(network: str = "ieee33"):
+    """Network model and device map for a feeder; read-only, so loaded once per feeder per process."""
+    net = load_network(network)
+    return net, DeviceMap(net, asset_config(network))
 
 
 def run_detectors(observed: pd.DataFrame, packets: pd.DataFrame, det_cfg: dict,
-                  tau_r: float, run_tag: str = "run") -> DetectionResult:
-    net, dmap = _static()
+                  tau_r: float, run_tag: str = "run", network: str = "ieee33") -> DetectionResult:
+    net, dmap = _static(network)
+    use_network_from(net)                 # re-assert sizes in case the cached net differs from the last one used
     clk = det_cfg["clock_uncertainty_ms"] / 1000.0
     received = received_telemetry(observed, packets, dmap)
     times = np.sort(observed.time.unique())

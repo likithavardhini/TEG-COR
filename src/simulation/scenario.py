@@ -21,7 +21,7 @@ from src.simulation.load_profiles import make_profile
 from src.simulation.power_flow import run_trajectory
 from src.telemetry.cyber_emulator import emulate, tag_devices
 from src.telemetry.sensor_noise import add_sensor_noise
-from src.topology.asset_mapping import DeviceMap
+from src.topology.asset_mapping import DeviceMap, asset_config
 from src.topology.ieee33 import load_network
 
 ACTION_TYPES = {"FDI", "STEALTHY_FDI", "DOS", "REPLAY", "CONTROL_INJECTION", "BRANCH_FAULT", "LOAD_CHANGE",
@@ -74,8 +74,9 @@ def run_scenario(cfg: dict, attack_enabled: bool | None = None, seed: int | None
     ops = cfg["operating_conditions"]
     profile = make_profile(ops["load_profile"], ops.get("load_scale_factor", 1.0))
 
-    net = load_network()
-    dmap = DeviceMap(net)
+    network = cfg.get("grid", {}).get("network", "ieee33")
+    net = load_network(network)
+    dmap = DeviceMap(net, asset_config(network))
     timeline = build_timeline(actions, cfg.get("control_commands"), net, dmap, profile)
     truth = run_trajectory(net, times, timeline.state_at)
 

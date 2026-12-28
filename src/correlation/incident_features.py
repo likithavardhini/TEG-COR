@@ -65,8 +65,10 @@ def incident_features(events: list[Event], residuals: pd.DataFrame, cyber: pd.Da
     f.update(_stats(ok.max_abs_rn.to_numpy(float), "phys_rn"))
     f.update(_stats((ok.J / ok.dof.clip(lower=1)).to_numpy(float), "phys_J_per_dof"))
     f["phys_neglog10_p_max"] = float((-np.log10(ok.chi2_p.clip(lower=1e-30))).max()) if len(ok) else 0.0
-    f["phys_min_energized_fraction"] = float(r.n_energized.min() / 33) if len(r) else 1.0
-    f["phys_min_available_fraction"] = float(r.m_available.min() / 97) if len(r) else 1.0
+    n_bus = len(net.bus)
+    n_meas = n_bus + 2 * (n_bus - 1)                      # V at every bus, P and Q at every non-slack bus
+    f["phys_min_energized_fraction"] = float(r.n_energized.min() / n_bus) if len(r) else 1.0
+    f["phys_min_available_fraction"] = float(r.m_available.min() / n_meas) if len(r) else 1.0
     flagged = [e for e in by_layer["physical"] if e.event_type in RESIDUAL_TYPES]
     per_bus = Counter(e.bus_id for e in flagged)
     f["phys_residual_event_count"] = len(flagged)

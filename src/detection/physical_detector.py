@@ -17,7 +17,7 @@ import pandas as pd
 import scipy.sparse as sp
 from scipy.stats import chi2, norm
 
-from src.topology.asset_mapping import N_BUSES, branch_to_pp, pp_to_bus
+from src.topology.asset_mapping import branch_to_pp, pp_to_bus
 
 # Redundancy Omega_ii / R_ii below which a measurement counts as critical: nothing else can check it, so its
 # normalized residual would be rounding noise.
@@ -54,6 +54,7 @@ class WLSEstimator:
     def __init__(self, net, noise_cfg: dict):
         self.noise = noise_cfg
         self.base_mva = float(net.sn_mva)
+        self.n_bus = len(net.bus)
         self.slack = int(net.ext_grid.bus.iloc[0])
         vn = float(net.bus.vn_kv.iloc[0])
         if (net.line[["c_nf_per_km"]].abs() > 0).any().any() or len(net.trafo) or len(net.shunt):
@@ -63,10 +64,17 @@ class WLSEstimator:
         self.f_bus, self.t_bus = net.line.from_bus.to_numpy(), net.line.to_bus.to_numpy()
         self.default_closed = net.line.in_service.to_numpy().astype(bool)
         self.load_buses = np.array(sorted(net.load.bus.unique()))
-        nl = len(self.load_buses)
-        self.meas_kind = np.array(["vm_pu"] * N_BUSES + ["p_mw"] * nl + ["q_mvar"] * nl)
-        self.meas_bus = np.concatenate([np.arange(N_BUSES), self.load_buses, self.load_buses])
+        # Power injection is measured at every non-slack bus: a telemetry reading where there is load, and a
+        # known-zero pseudo-measurement where there is none (so a feeder with zero-injection buses, like the IEEE
+        # 69-bus, stays observable). On a feeder where every non-slack bus has load (the IEEE 33-bus) the two sets
+        # coincide and this is identical to measuring only the load buses.
+        self.inj_buses = np.array([b for b in range(self.n_bus) if b != self.slack])
+        self.is_pseudo = ~np.isin(self.inj_buses, self.load_buses)     # zero-injection buses (no telemetry)
+        ni = len(self.inj_buses)
+        self.meas_kind = np.array(["vm_pu"] * self.n_bus + ["p_mw"] * ni + ["q_mvar"] * ni)
+        self.meas_bus = np.concatenate([np.arange(self.n_bus), self.inj_buses, self.inj_buses])
         self.meas_bus_id = np.array([pp_to_bus(b) for b in self.meas_bus])
+        self.pseudo = np.concatenate([np.zeros(self.n_bus, bool), self.is_pseudo, self.is_pseudo])
         self.m_full = len(self.meas_kind)
         self._topo_cache: dict = {}
         self._x0 = None
@@ -78,13 +86,13 @@ class WLSEstimator:
         rows = np.concatenate([f, t, f, t])
         cols = np.concatenate([f, t, t, f])
         vals = np.concatenate([y, y, -y, -y])
-        return sp.csr_matrix((vals, (rows, cols)), shape=(N_BUSES, N_BUSES))
+        return sp.csr_matrix((vals, (rows, cols)), shape=(self.n_bus, self.n_bus))
 
     def topology(self, closed: np.ndarray) -> dict:
         key = closed.tobytes()
         if key not in self._topo_cache:
             g = nx.Graph()
-            g.add_nodes_from(range(N_BUSES))
+            g.add_nodes_from(range(self.n_bus))
             g.add_edges_from(zip(self.f_bus[closed], self.t_bus[closed]))
             energized = np.array(sorted(nx.node_connected_component(g, self.slack)))
             self._topo_cache[key] = {
@@ -100,6 +108,7 @@ class WLSEstimator:
         f = frame[frame.measurement.isin(SE_MEASUREMENTS)]
         lut = {(b, m): v for b, m, v in zip(f.bus_id, f.measurement, f.value)}
         raw = np.array([lut.get((bid, k), np.nan) for bid, k in zip(self.meas_bus_id, self.meas_kind)])
+        raw[self.pseudo] = 0.0                              # zero-injection pseudo-measurements carry no telemetry
         avail = ~np.isnan(raw)
         z = np.nan_to_num(raw.copy())
         sig = np.full_like(z, self.noise["vm_pu_std"])
@@ -107,6 +116,7 @@ class WLSEstimator:
             s = self.meas_kind == kind
             z[s] = -z[s] / self.base_mva                    # load consumption -> bus injection
             sig[s] = np.maximum(self.noise[key] * np.abs(z[s]), 1e-7)
+        sig[self.pseudo] = self.noise.get("pseudo_inj_std", 1e-4)      # known-zero injection, held tightly
         return z, sig, avail
 
     def to_engineering(self, slot: int, value: float) -> float:
@@ -121,16 +131,16 @@ class WLSEstimator:
         U = V / np.abs(V)
         dS_dVm = V[:, None] * np.conj(Y * U) + np.diag(np.conj(I) * U)
         dS_dVa = 1j * V[:, None] * np.conj(np.diag(I) - Y * V)
-        lb = self.load_buses
+        lb = self.inj_buses
         h = np.concatenate([Vm, S.real[lb], S.imag[lb]])
         nth = len(ns)
         H = np.zeros((self.m_full, nth + len(E)))
         H[E, nth + np.arange(len(E))] = 1.0
-        nb = len(lb)
-        H[N_BUSES:N_BUSES + nb, :nth] = dS_dVa.real[np.ix_(lb, ns)]
-        H[N_BUSES:N_BUSES + nb, nth:] = dS_dVm.real[np.ix_(lb, E)]
-        H[N_BUSES + nb:, :nth] = dS_dVa.imag[np.ix_(lb, ns)]
-        H[N_BUSES + nb:, nth:] = dS_dVm.imag[np.ix_(lb, E)]
+        nb, n = len(lb), self.n_bus
+        H[n:n + nb, :nth] = dS_dVa.real[np.ix_(lb, ns)]
+        H[n:n + nb, nth:] = dS_dVm.real[np.ix_(lb, E)]
+        H[n + nb:, :nth] = dS_dVa.imag[np.ix_(lb, ns)]
+        H[n + nb:, nth:] = dS_dVm.imag[np.ix_(lb, E)]
         return h, H
 
     def estimate(self, z, sig, avail, closed=None, time: float = 0.0, tol: float = 1e-9,
@@ -151,7 +161,7 @@ class WLSEstimator:
         else:
             # Buses outside the energized island keep a 1.0 p.u. placeholder: they are islanded in Ybus, are
             # not states, and their rows are excluded, but 0 V would make dS/dV divide by zero.
-            Va, Vm = np.zeros(N_BUSES), np.ones(N_BUSES)
+            Va, Vm = np.zeros(self.n_bus), np.ones(self.n_bus)
         converged = False
         try:
             for _ in range(max_iter):

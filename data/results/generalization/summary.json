@@ -1,0 +1,39 @@
+{
+  "network": "ieee69",
+  "n_runs": 99,
+  "accuracy": 0.899,
+  "per_class_recall": {
+    "BENIGN": 1.0,
+    "PHYSICAL_FAULT": 0.857,
+    "CYBER_ATTACK": 0.979,
+    "MIXED_CYBER_PHYSICAL": 0.6
+  },
+  "attack_called_fault": 0,
+  "fault_called_attack": 0,
+  "confusion": {
+    "BENIGN": {
+      "BENIGN": 15,
+      "PHYSICAL_FAULT": 0,
+      "CYBER_ATTACK": 1,
+      "MIXED_CYBER_PHYSICAL": 0
+    },
+    "PHYSICAL_FAULT": {
+      "BENIGN": 0,
+      "PHYSICAL_FAULT": 18,
+      "CYBER_ATTACK": 0,
+      "MIXED_CYBER_PHYSICAL": 0
+    },
+    "CYBER_ATTACK": {
+      "BENIGN": 0,
+      "PHYSICAL_FAULT": 0,
+      "CYBER_ATTACK": 47,
+      "MIXED_CYBER_PHYSICAL": 6
+    },
+    "MIXED_CYBER_PHYSICAL": {
+      "BENIGN": 0,
+      "PHYSICAL_FAULT": 3,
+      "CYBER_ATTACK": 0,
+      "MIXED_CYBER_PHYSICAL": 9
+    }
+  }
+}

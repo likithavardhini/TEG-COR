@@ -99,12 +99,13 @@ def electrical_impact(received: pd.DataFrame, events: list, w: Window, net, limi
     return out
 
 
-def analyze_run(run_dir, run_id: str, model: HybridModel, localizer, limits: dict) -> RunAnalysis:
+def analyze_run(run_dir, run_id: str, model: HybridModel, localizer, limits: dict,
+                network: str = "ieee33") -> RunAnalysis:
     observed = pd.read_parquet(Path(run_dir) / "observed" / "observed_telemetry.parquet")
     packets = pd.read_parquet(Path(run_dir) / "observed" / "packets.parquet")
-    net, dmap = _static()
+    net, dmap = _static(network)
     det_cfg, corr, geo = load_detector_config(), load_correlation_config(), BusGeometry(net)
-    det = run_detectors(observed, packets, det_cfg, load_threshold(det_cfg), run_tag=run_id)
+    det = run_detectors(observed, packets, det_cfg, load_threshold(det_cfg), run_tag=run_id, network=network)
     t_max = float(observed.time.max())
     received = received_telemetry(observed, packets, dmap)
     windows = candidate_windows(det.events, model.cfg["windows"], t_max)

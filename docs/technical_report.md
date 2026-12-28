@@ -145,8 +145,9 @@ clock quality, or timestamp checks turn ordinary skew into alarms.
   experiment E10 ([E10_stealthy_fdi.md](E10_stealthy_fdi.md)): a naive forgery is caught on every bus, a stealthy
   one on none. Authenticating a fraction of the meters and cross-checking them cuts the attack's success rate from
   91% to 18% at 30% coverage. An adaptive attacker that targets the authenticated set is not yet modelled.
-- A second feeder, tested without retraining, would show whether the model generalizes beyond the IEEE 33-bus
-  topology.
+- A second feeder tested without retraining shows the model generalizes beyond the IEEE 33-bus topology: on the
+  unseen IEEE 69-bus feeder it classifies at 89.9% (vs 92.1%), with the fault-vs-attack boundary intact
+  ([generalization.md](generalization.md)). Both feeders are radial and single-substation.
 - Related work was reviewed in a focused, not systematic, way ([prior_art.md](prior_art.md)).
 
 ## Reproducing

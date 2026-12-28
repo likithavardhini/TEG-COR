@@ -5,10 +5,44 @@ This is the only module allowed to convert between 1-based IEEE IDs
 """
 import re
 
+# The IEEE 33-bus feeder is the default. load_network() calls use_network() to switch these to the loaded
+# feeder's sizes, so the canonical-id converters below accept exactly that feeder's buses and branches. A test
+# fixture resets them to the 33-bus defaults before every test (tests/conftest.py).
 N_BUSES = 33
 N_BRANCHES = 37          # 32 radial branches + 5 normally open tie-lines
 N_RADIAL_BRANCHES = 32
 SLACK_BUS = "BUS-1"
+
+_DEFAULTS = (N_BUSES, N_BRANCHES, N_RADIAL_BRANCHES)
+_active = {"n_bus": N_BUSES, "n_branch": N_BRANCHES, "n_radial": N_RADIAL_BRANCHES}
+
+
+def use_network(n_bus: int, n_branch: int, n_radial: int | None = None) -> None:
+    """Set the active feeder's sizes so the id converters validate against it. Called by load_network()."""
+    _active.update(n_bus=int(n_bus), n_branch=int(n_branch), n_radial=int(n_radial if n_radial is not None else n_branch))
+
+
+def reset_network() -> None:
+    """Restore the IEEE 33-bus defaults (used by the test fixture)."""
+    use_network(*_DEFAULTS)
+
+
+def use_network_from(net) -> None:
+    """Set the active sizes from a loaded net. Call this whenever operating on a net that may be cached, so the
+    id converters match it even when load_network() was not re-run."""
+    use_network(len(net.bus), len(net.line), int(net.line.in_service.sum()))
+
+
+def active_sizes() -> dict:
+    return dict(_active)
+
+
+ASSET_CONFIGS = {"ieee33": "config/asset_mapping.yaml", "ieee69": "config/asset_mapping_ieee69.yaml"}
+
+
+def asset_config(network: str = "ieee33") -> str:
+    return ASSET_CONFIGS[network]
+
 
 _BUS_RE = re.compile(r"^BUS-(\d+)$")
 _BRANCH_RE = re.compile(r"^BRANCH-(\d+)$")
@@ -22,27 +56,27 @@ def _parse(asset_id: str, pattern: re.Pattern, upper: int, kind: str) -> int:
 
 
 def bus_to_pp(bus_id: str) -> int:
-    return _parse(bus_id, _BUS_RE, N_BUSES, "BUS") - 1
+    return _parse(bus_id, _BUS_RE, _active["n_bus"], "BUS") - 1
 
 
 def pp_to_bus(pp_idx: int) -> str:
-    if not 0 <= int(pp_idx) < N_BUSES:
+    if not 0 <= int(pp_idx) < _active["n_bus"]:
         raise ValueError(f"pandapower bus index out of range: {pp_idx}")
     return f"BUS-{int(pp_idx) + 1}"
 
 
 def branch_to_pp(branch_id: str) -> int:
-    return _parse(branch_id, _BRANCH_RE, N_BRANCHES, "BRANCH") - 1
+    return _parse(branch_id, _BRANCH_RE, _active["n_branch"], "BRANCH") - 1
 
 
 def pp_to_branch(line_idx: int) -> str:
-    if not 0 <= int(line_idx) < N_BRANCHES:
+    if not 0 <= int(line_idx) < _active["n_branch"]:
         raise ValueError(f"pandapower line index out of range: {line_idx}")
     return f"BRANCH-{int(line_idx) + 1}"
 
 
 def all_bus_ids() -> list[str]:
-    return [f"BUS-{n}" for n in range(1, N_BUSES + 1)]
+    return [f"BUS-{n}" for n in range(1, _active["n_bus"] + 1)]
 
 
 def branch_endpoints(net, branch_id: str) -> tuple[str, str]:
@@ -65,11 +99,11 @@ class DeviceMap:
         missing = set(all_bus_ids()) - set(self.bus_rtu)
         if missing:
             raise ValueError(f"Buses without an RTU: {sorted(missing)}")
-        # Radial branch feeding a bus -> that bus's IED; tie-lines -> RTU of their from-bus.
+        # Radial branch (in service) feeding a bus -> that bus's IED; tie-lines (open) -> RTU of their from-bus.
         self.branch_device = {}
         for idx, row in net.line.iterrows():
             br, to_bus = pp_to_branch(idx), pp_to_bus(row.to_bus)
-            if idx < N_RADIAL_BRANCHES:
+            if row.in_service:
                 self.branch_device[br] = self.bus_ied[to_bus]
             else:
                 self.branch_device[br] = self.bus_rtu[pp_to_bus(row.from_bus)]
@@ -88,13 +122,25 @@ class DeviceMap:
 
 
 def validate_against_net(net) -> None:
-    """Check the mapping assumptions against a loaded case33bw network."""
-    if len(net.bus) != N_BUSES or len(net.line) != N_BRANCHES:
-        raise AssertionError(f"Expected {N_BUSES} buses/{N_BRANCHES} lines, got {len(net.bus)}/{len(net.line)}")
-    if list(net.bus.index) != list(range(N_BUSES)):
-        raise AssertionError("pandapower bus indices are not 0..32")
-    if int(net.ext_grid.bus.iloc[0]) != bus_to_pp(SLACK_BUS):
-        raise AssertionError("Slack bus is not BUS-1")
-    in_service = net.line.in_service.to_numpy()
-    if not in_service[:N_RADIAL_BRANCHES].all() or in_service[N_RADIAL_BRANCHES:].any():
-        raise AssertionError("Expected BRANCH-1..32 in service and BRANCH-33..37 open")
+    """Check the feeder meets the mapping assumptions: contiguous bus indices, a single slack at BUS-1, and the
+    in-service lines forming a connected radial tree (out-of-service lines are tie-lines). Works for any such
+    feeder, not only the IEEE 33-bus case."""
+    n_bus = len(net.bus)
+    if list(net.bus.index) != list(range(n_bus)):
+        raise AssertionError(f"pandapower bus indices are not 0..{n_bus - 1}")
+    if len(net.ext_grid) != 1 or int(net.ext_grid.bus.iloc[0]) != 0:
+        raise AssertionError("Expected a single slack (ext_grid) at BUS-1")
+    radial = net.line[net.line.in_service]
+    if len(radial) != n_bus - 1:
+        raise AssertionError(f"Expected {n_bus - 1} in-service branches for a radial feeder, got {len(radial)}")
+    seen, stack, adj = {0}, [0], {}
+    for f, t in zip(radial.from_bus, radial.to_bus):
+        adj.setdefault(int(f), []).append(int(t))
+        adj.setdefault(int(t), []).append(int(f))
+    while stack:
+        for nb in adj.get(stack.pop(), []):
+            if nb not in seen:
+                seen.add(nb)
+                stack.append(nb)
+    if len(seen) != n_bus:
+        raise AssertionError("In-service branches do not form a connected tree over all buses")

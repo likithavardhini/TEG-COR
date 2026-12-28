@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from src.topology.asset_mapping import DeviceMap, N_BRANCHES, branch_to_pp, bus_to_pp
+from src.topology.asset_mapping import DeviceMap, branch_to_pp, bus_to_pp
 
 BREAKER_OPERATE_S = 0.05     # protection trip -> contacts open
 COMMAND_ACTUATE_S = 0.10     # SCADA command -> breaker moves
@@ -59,7 +59,7 @@ def downstream_buses(net, dmap: DeviceMap, branch_id: str, closed: tuple | None 
     """Buses fed through branch_id on the radial feeder (the side away from BUS-1)."""
     import networkx as nx
     g = nx.Graph()
-    g.add_nodes_from(f"BUS-{i}" for i in range(1, 34))
+    g.add_nodes_from(f"BUS-{i}" for i in range(1, len(net.bus) + 1))
     closed = closed or tuple(net.line.in_service)
     for br, (a, b) in dmap.branch_buses.items():
         if closed[branch_to_pp(br)] and br != branch_id:
@@ -70,7 +70,7 @@ def downstream_buses(net, dmap: DeviceMap, branch_id: str, closed: tuple | None 
 def build_timeline(actions: list[dict], control_commands: list[dict] | None, net, dmap: DeviceMap,
                    base_profile) -> Timeline:
     tl = Timeline(base_profile, len(net.load), net.load.bus.to_numpy(), tuple(bool(x) for x in net.line.in_service))
-    if len(tl.default_closed) != N_BRANCHES:
+    if len(tl.default_closed) != len(net.line):
         raise AssertionError("unexpected branch count")
 
     def command(t, kind, source, target, act, authorized=True, actuates=True, reported=True):
