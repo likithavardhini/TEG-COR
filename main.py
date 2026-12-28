@@ -305,10 +305,19 @@ def main() -> None:
     da.add_argument("--port", type=int, default=8501)
     de = sub.add_parser("demo", help="Simulate one run per incident type and classify it with the trained model")
     de.add_argument("--model", default="challenge_full")
+    e10 = sub.add_parser("stealthy-fdi", help="Run experiment E10: stealthy FDI and the authenticated-meter defence")
+    e10.add_argument("--workers", type=int, default=6)
+    e10.add_argument("--buses", type=int, default=32, help="Number of load buses to attack in E10.1")
+    e10.add_argument("--placements", type=int, default=8, help="Random authenticated-meter placements per fraction")
     args = ap.parse_args()
     if args.cmd == "demo":
         from src.demo import run_demo
         run_demo(args.model)
+        return
+    if args.cmd == "stealthy-fdi":
+        import json
+        from src.evaluation.stealthy_fdi import run_e10
+        print(json.dumps(run_e10(args.workers, args.buses, args.placements), indent=2))
         return
     if args.cmd == "dashboard":
         import subprocess

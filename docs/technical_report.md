@@ -141,8 +141,10 @@ clock quality, or timestamp checks turn ordinary skew into alarms.
 
 - Simulation only, one feeder, one fixed split; the authors chose scenario difficulty, so absolute numbers do not
   transfer to real grids.
-- No stealthy FDI that keeps state-estimation residuals small, and no adaptive attacker. These are the most
-  important next experiments, since prior work shows stealthy FDI defeats residual-based detectors.
+- Stealthy FDI that keeps state-estimation residuals small defeats the physical detector, confirmed here in
+  experiment E10 ([E10_stealthy_fdi.md](E10_stealthy_fdi.md)): a naive forgery is caught on every bus, a stealthy
+  one on none. Authenticating a fraction of the meters and cross-checking them cuts the attack's success rate from
+  91% to 18% at 30% coverage. An adaptive attacker that targets the authenticated set is not yet modelled.
 - A second feeder, tested without retraining, would show whether the model generalizes beyond the IEEE 33-bus
   topology.
 - Related work was reviewed in a focused, not systematic, way ([prior_art.md](prior_art.md)).

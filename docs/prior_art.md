@@ -44,7 +44,7 @@ Stronger than the work reviewed:
 
 Weaker than the work reviewed:
 - All data is simulated by the same project that built the detector. Sahu et al. [2] and Hoque et al. [1] use emulated or real network traffic and real protocol stacks.
-- Its FDI is not stealthy. It biases one measurement, which violates the measurement model and is caught by residuals. Stealthy FDI that matches the measurement model [6, 7] defeated all of the detectors in Hoque et al. [1] (recall about 0.06), and TEG-COR has not been tested against it.
+- The benchmark FDI is not stealthy. It biases one measurement, which violates the measurement model and is caught by residuals. Stealthy FDI that matches the measurement model [6, 7] defeated all of the detectors in Hoque et al. [1] (recall about 0.06). Experiment E10 ([E10_stealthy_fdi.md](E10_stealthy_fdi.md)) confirms the same on TEG-COR — a stealthy forgery passes the physical detector on every bus — and evaluates an authenticated-meter defence, but the benchmark classifier itself is still not hardened against stealthy FDI.
 - There is no adaptive attacker. Hoque et al. [1] report macro-F1 dropping to 0.34 under joint feature-space evasion.
 - It covers one 33-bus feeder. Most of the graph work uses transmission systems of 14 to 300 buses.
 
@@ -61,10 +61,14 @@ Defensible, if stated as simulated, single-feeder results:
 - Training on look-alike faults and attacks matters for telling them apart.
 - A learned bus ranker that uses no bus names locates incidents on unseen buses (top bus correct in 96 to 100% of alerted incidents).
 
+Also defensible (extension E10, [E10_stealthy_fdi.md](E10_stealthy_fdi.md)):
+- That on this system a naive single-meter FDI is caught 100% of the time and a model-consistent stealthy FDI is caught 0% of the time, reproducing the published vulnerability [1, 6, 7] on the IEEE 33-bus feeder.
+- That authenticating a random fraction of the meters and cross-checking them against the state estimate cuts the stealthy attack's success rate monotonically (91% to 18% at 30% coverage, 0% at full coverage), by a mix of detection and prevention.
+
 Not defensible:
 - That the event graph improves detection or classification.
 - That cross-layer fusion, fault-vs-attack separation, command-consistency checking or graph-based alert correlation are new. All have prior art [1-3, 8-11].
-- Any claim about stealthy FDI, adaptive attackers or real networks.
+- That the benchmark classifier resists stealthy FDI (E10 shows it does not), or any claim about adaptive attackers or real networks.
 
 ## Before publication
 

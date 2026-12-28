@@ -15,6 +15,7 @@ from src.attacks.control_injection import validate_control_injection
 from src.attacks.dos import degradation_impairment, dos_impairment
 from src.attacks.fdi import FDIConfig, apply_fdi
 from src.attacks.replay import apply_replay_values, replay_spec
+from src.attacks.stealthy_fdi import apply_stealthy_fdi, stealthy_spec
 from src.simulation.disturbance import build_timeline
 from src.simulation.load_profiles import make_profile
 from src.simulation.power_flow import run_trajectory
@@ -23,8 +24,9 @@ from src.telemetry.sensor_noise import add_sensor_noise
 from src.topology.asset_mapping import DeviceMap
 from src.topology.ieee33 import load_network
 
-ACTION_TYPES = {"FDI", "DOS", "REPLAY", "CONTROL_INJECTION", "BRANCH_FAULT", "LOAD_CHANGE", "SWITCHING",
-                "COMM_DEGRADATION"}
+ACTION_TYPES = {"FDI", "STEALTHY_FDI", "DOS", "REPLAY", "CONTROL_INJECTION", "BRANCH_FAULT", "LOAD_CHANGE",
+                "SWITCHING", "COMM_DEGRADATION"}
+ATTACK_TYPES = ("FDI", "STEALTHY_FDI", "DOS", "REPLAY", "CONTROL_INJECTION")
 
 
 @dataclass
@@ -62,8 +64,7 @@ def run_scenario(cfg: dict, attack_enabled: bool | None = None, seed: int | None
     if attack_enabled is not None:
         cfg.setdefault("attack", {})["enabled"] = attack_enabled
         if not attack_enabled:
-            cfg["actions"] = [a for a in cfg.get("actions") or [] if a["type"] not in
-                              ("FDI", "DOS", "REPLAY", "CONTROL_INJECTION")]
+            cfg["actions"] = [a for a in cfg.get("actions") or [] if a["type"] not in ATTACK_TYPES]
     if seed is not None:
         cfg["experiment"]["seed"] = seed
     actions = scenario_actions(cfg)
@@ -95,6 +96,13 @@ def run_scenario(cfg: dict, attack_enabled: bool | None = None, seed: int | None
         observed = pd.concat(frames).sort_index()
         audit.loc[np.array(active), ["attack_active", "attack_type"]] = [True, "FDI"]
     observed = observed.reset_index(drop=True)
+
+    for a in [a for a in actions if a["type"] == "STEALTHY_FDI"]:
+        spec = stealthy_spec(a)
+        observed, info = apply_stealthy_fdi(observed, net, dmap, cfg["grid"]["sensor_noise"], spec)
+        active = np.array([spec.factor(float(t)) > 0 for t in times]) & (info["steps_active"] > 0)
+        audit.loc[active, ["attack_active", "attack_type"]] = [True, "STEALTHY_FDI"]
+        audit.attrs.setdefault("stealthy_fdi", []).append(info)
 
     replays = [replay_spec(a) for a in actions if a["type"] == "REPLAY"]
     if replays:

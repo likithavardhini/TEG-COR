@@ -85,6 +85,23 @@ flowchart LR
   DoS that looks like congestion, lost relay reports and forged relay trips. Ablations A1–A7 and experiments
   E1–E9 cover classification, grouping, false alarms, clock errors, unseen buses, broken asset maps and runtime.
 
+## Extension: stealthy FDI (E10)
+
+The benchmark's FDI biases one reading, which breaks the measurement model and is caught on its residuals. A
+*stealthy* attacker who knows the grid forges a self-consistent set of readings instead, so the state estimator
+sees no residual. E10 reproduces this known vulnerability on this system and tests a defence.
+
+![Stealthy FDI and the authenticated-meter defence](docs/images/e10_stealthy_fdi.png)
+
+- **The attack works.** Across all 32 buses, a naive forgery is caught **100%** of the time; the stealthy
+  forgery is caught **0%** of the time. A plausible version (forging a fake load change) keeps every reading
+  within normal bounds — no load above ×3 nominal — while still fooling the detector.
+- **A defence that scales.** Authenticating a fraction of the meters end to end (e.g. IEC 62351) and cross-checking
+  them against the state estimate cuts the attack's success rate from **91% to 18% at 30% of meters**, and to 0%
+  at full coverage — partly by detecting the attack, partly by preventing it.
+
+Run it with `python main.py stealthy-fdi`. Details and tables: [docs/E10_stealthy_fdi.md](docs/E10_stealthy_fdi.md).
+
 ## Quick start
 
 Requires Python 3.12. The trained models are included, so nothing has to be generated first.
@@ -131,6 +148,13 @@ python main.py evaluate --batch challenge_full
 python scripts/make_figures.py
 ```
 
+The stealthy-FDI extension (E10) needs only the trained model, not the datasets:
+
+```bash
+python main.py stealthy-fdi            # writes data/results/stealthy_fdi/
+python scripts/make_e10_figures.py
+```
+
 ### Tests
 
 ```bash
@@ -146,13 +170,13 @@ main.py              command line: demo, simulate, detect, graph, generate, trai
 config/              grid, detector, graph, model and dataset settings; my_fault.yaml scenario template
 src/topology/        IEEE 33-bus network and bus/line <-> field-device mapping
 src/simulation/      scenario runner, disturbances, power flow, load profiles
-src/attacks/         FDI, DoS, replay, control injection
+src/attacks/         FDI, stealthy (residual-evading) FDI, DoS, replay, control injection
 src/telemetry/       sensor noise and OT packet emulator
 src/detection/       physical, cyber and control detectors
 src/graph/           typed temporal event graph and its features
 src/correlation/     rules, hybrid fusion, incident windows, localizer
 src/training/        dataset generation, features, LightGBM, stacker, calibration
-src/evaluation/      benchmark, ablations, robustness experiments, metrics
+src/evaluation/      benchmark, ablations, robustness and stealthy-FDI experiments, metrics
 src/incident/        run analysis, incident reports, JSON/CSV/PDF export
 src/dashboard/       Streamlit app and figures
 models/              trained models used by the demo and dashboard
@@ -166,7 +190,9 @@ tests/               pytest suite
 
 - Everything is simulated, on one feeder with one fixed data split; scenario difficulty was chosen by the author,
   so absolute scores do not transfer to a real grid.
-- No stealthy (residual-evading) FDI and no adaptive attacker yet.
+- Stealthy (residual-evading) FDI defeats the physical detector (shown in [E10](docs/E10_stealthy_fdi.md)); the
+  only mitigation evaluated is authenticating a fraction of the meters. No adaptive attacker that targets the
+  authenticated set yet.
 - Mild DoS is detected only about half the time, and all false alarms come from network congestion.
 - The cyber detector must be told the field devices' clock quality (see the clock-error chart).
 
