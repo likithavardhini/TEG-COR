@@ -17,7 +17,9 @@ commands and relays**, and **voltages and power flows**), says *where* on the gr
 its verdict. Everything runs in simulation: a pandapower model of the IEEE 33-bus feeder plus a Python emulator of
 the field network.
 
-![Dashboard showing a physical fault located at BUS-28](docs/images/dashboard.png)
+![The dashboard classifying a physical fault, a cyberattack, and a cyber-physical incident](docs/images/dashboard_demo.gif)
+
+*The dashboard verdict for a physical fault, a cyberattack (FDI), and a combined cyber-physical incident — each with its location on the feeder and a plain-language explanation.*
 
 ## Results at a glance
 
