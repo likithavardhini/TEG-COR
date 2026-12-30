@@ -314,6 +314,8 @@ def main() -> None:
     ge.add_argument("--repeats", type=int, default=3, help="Random seeds per scenario")
     aw = sub.add_parser("aware-attacker", help="Run E10.3: an adaptive attacker that avoids the authenticated meters")
     aw.add_argument("--placements", type=int, default=8, help="Random authenticated-meter placements per fraction")
+    nn = sub.add_parser("nn-baseline", help="Compare a neural network vs LightGBM on the same features")
+    nn.add_argument("--batch", default="challenge_full")
     args = ap.parse_args()
     if args.cmd == "demo":
         from src.demo import run_demo
@@ -333,6 +335,11 @@ def main() -> None:
         import json
         from src.evaluation.stealthy_fdi import run_aware_attacker
         print(json.dumps(run_aware_attacker(args.placements), indent=2))
+        return
+    if args.cmd == "nn-baseline":
+        import json
+        from src.evaluation.nn_baseline import run_nn_baseline
+        print(json.dumps(run_nn_baseline(args.batch), indent=2))
         return
     if args.cmd == "dashboard":
         import subprocess

@@ -40,6 +40,12 @@ confidence intervals. What does help, with intervals that exclude zero: **machin
 **combining layers** rather than using any single one, and **training on look-alikes** (faults whose relay
 report was lost; attacks that forge relay trips).
 
+**Why gradient boosting, not a neural network?** On the same 83 features and the same split, a plain neural
+network (MLP) scores **0.843** macro-F1 vs LightGBM's **0.935** — tree ensembles beat neural nets on tabular
+features, as the literature finds. Run `python main.py nn-baseline`.
+
+![Neural-network baseline](docs/images/nn_baseline.png)
+
 <p float="left">
   <img src="docs/images/confusion.png" width="38%" alt="Confusion matrix" />
   <img src="docs/images/by_scenario.png" width="60%" alt="Detection by attack scenario" />
@@ -178,6 +184,8 @@ python main.py stealthy-fdi            # writes data/results/stealthy_fdi/
 python scripts/make_e10_figures.py
 python main.py aware-attacker          # E10.3 adaptive attacker
 python scripts/make_aware_figure.py
+python main.py nn-baseline             # neural network vs LightGBM
+python scripts/make_nn_figure.py
 python main.py generalize              # IEEE 69-bus, writes data/results/generalization/
 python scripts/make_generalization_figures.py
 ```

@@ -1,0 +1,16 @@
+{
+  "batch": "challenge_full",
+  "n_train": 963,
+  "n_test": 202,
+  "n_features": 83,
+  "neural_network_mlp": {
+    "accuracy": 0.856,
+    "macro_f1": 0.843
+  },
+  "gradient_boosting_lightgbm": {
+    "accuracy": 0.926,
+    "macro_f1": 0.935
+  },
+  "full_teg_cor_macro_f1": 0.933,
+  "note": "Model-vs-model on identical features and split; the full TEG-COR number adds rules, a calibrated stacker and abstention on top of LightGBM."
+}
