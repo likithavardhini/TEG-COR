@@ -101,8 +101,12 @@ sees no residual. E10 reproduces this known vulnerability on this system and tes
 - **A defence that scales.** Authenticating a fraction of the meters end to end (e.g. IEC 62351) and cross-checking
   them against the state estimate cuts the attack's success rate from **91% to 18% at 30% of meters**, and to 0%
   at full coverage — partly by detecting the attack, partly by preventing it.
+- **But a smart attacker needs much more.** An *adaptive* attacker that knows which meters are authenticated and
+  routes around them still has a feasible attack on **66% of buses at 30% coverage** (vs 18% for a naive one);
+  roughly 75% coverage is needed to stop it, and authenticating a bus's own meter always blocks the attack there.
 
-Run it with `python main.py stealthy-fdi`. Details and tables: [docs/E10_stealthy_fdi.md](docs/E10_stealthy_fdi.md).
+Run `python main.py stealthy-fdi` (and `python main.py aware-attacker`). Details and tables:
+[docs/E10_stealthy_fdi.md](docs/E10_stealthy_fdi.md).
 
 ## Extension: a second feeder, no retraining
 
@@ -172,6 +176,8 @@ The stealthy-FDI extension (E10) needs only the trained model, not the datasets:
 ```bash
 python main.py stealthy-fdi            # writes data/results/stealthy_fdi/
 python scripts/make_e10_figures.py
+python main.py aware-attacker          # E10.3 adaptive attacker
+python scripts/make_aware_figure.py
 python main.py generalize              # IEEE 69-bus, writes data/results/generalization/
 python scripts/make_generalization_figures.py
 ```
@@ -214,8 +220,8 @@ tests/               pytest suite
   unseen IEEE 69-bus feeder at 89.9% ([docs/generalization.md](docs/generalization.md)), but both are radial,
   single-substation feeders.
 - Stealthy (residual-evading) FDI defeats the physical detector (shown in [E10](docs/E10_stealthy_fdi.md)); the
-  only mitigation evaluated is authenticating a fraction of the meters. No adaptive attacker that targets the
-  authenticated set yet.
+  only mitigation evaluated is authenticating a fraction of the meters, and an adaptive attacker that routes
+  around them needs ~75% coverage to stop. The benchmark classifier itself is not hardened against stealthy FDI.
 - Mild DoS is detected only about half the time, and all false alarms come from network congestion.
 - The cyber detector must be told the field devices' clock quality (see the clock-error chart).
 

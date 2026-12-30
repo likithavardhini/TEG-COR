@@ -230,3 +230,72 @@ def run_e10(workers: int = 4, buses: int = 32, placements: int = 8) -> dict:
     import json
     (RESULTS / "e10_summary.json").write_text(json.dumps(summary, indent=2))
     return summary
+
+
+# ---------- E10.3: the aware (adaptive) attacker ----------
+
+def _aware_setup():
+    """Benign operating point, the attacker's reading model, and the V/P/Q measurement Jacobian (computed once).
+
+    The Jacobian depends only on the operating point, not on which meters are authenticated, so it is reused for
+    every placement."""
+    from src.attacks.stealthy_fdi import ReadingModel
+    net, dmap, det, tau = _static()
+    base = _base()
+    base["actions"] = []
+    res = run_scenario(base)
+    model = ReadingModel(net, det["physical"]["sensor_sigma"], dmap)
+    frame = res.observed_telemetry[res.observed_telemetry.time == 70.0]
+    x = model.estimate(frame)
+    vpq = np.flatnonzero(np.isin(model.kind, ("vm_pu", "p_mw", "q_mvar")))   # the residual check uses V/P/Q only
+    r0 = model.readings(x)
+    eps = 1e-6
+    J = np.empty((vpq.size, len(x)))
+    for j in range(len(x)):
+        dx = x.copy()
+        dx[j] += eps
+        J[:, j] = (model.readings(dx)[vpq] - r0[vpq]) / eps
+    return model, x, J, model.bus_id[vpq], dmap
+
+
+def aware_attackable(J: np.ndarray, row_bus: np.ndarray, vm_index, target_bus: str,
+                     secured_buses: set[str], tol: float = 1e-6) -> bool:
+    """Can an attacker who knows the authenticated set still move the target bus's voltage while leaving every
+    authenticated V/P/Q reading unchanged? True iff the target-voltage direction is not fully determined by the
+    authenticated measurements (a rank test on their Jacobian)."""
+    Js = J[np.isin(row_bus, list(secured_buses))]
+    e_t = np.zeros(J.shape[1])
+    e_t[vm_index(target_bus)] = 1.0
+    if Js.shape[0] == 0:
+        return True
+    return bool(np.linalg.matrix_rank(np.vstack([Js, e_t]), tol=tol) > np.linalg.matrix_rank(Js, tol=tol))
+
+
+def run_aware_attacker(placements: int = 8) -> dict:
+    """E10.3: over the same buses, fractions and random placements as E10.2, the share of cases where an aware
+    attacker can still find a stealthy attack that avoids the authenticated meters. Fast (one Jacobian, then
+    rank tests), so no process pool."""
+    RESULTS.mkdir(parents=True, exist_ok=True)
+    model, x, J, row_bus, dmap = _aware_setup()
+    ieds = sorted(dmap.ied_bus)
+    p2 = RESULTS / "e10_2_defense.csv"
+    buses = (sorted(pd.read_csv(p2).target_bus.unique(), key=lambda b: int(b.split("-")[1]))
+             if p2.exists() else [f"BUS-{n}" for n in range(2, 34)])
+    rows = []
+    for bus in buses:
+        for f in FRACTIONS:
+            k = int(round(f * len(ieds)))
+            for s in range(placements):                     # same placement rule as E10.2 (run_defense)
+                secured = sorted(np.random.default_rng(s).choice(ieds, k, replace=False)) if k else []
+                rows.append({"target_bus": bus, "fraction": f, "placement_seed": s, "n_secured": len(secured),
+                             "attackable": aware_attackable(J, row_bus, model.vm_index, bus,
+                                                            _secured_buses(secured, dmap))})
+    df = pd.DataFrame(rows)
+    df.to_csv(RESULTS / "e10_3_aware.csv", index=False)
+    curve = df.groupby("fraction").attackable.mean().round(3).to_dict()
+    summary = {"n_runs": len(df), "buses": buses,
+               "e10_3_aware_attackable_by_fraction": curve,
+               "own_meter_blocks": "securing a target's own IED always blocks the aware attack on that bus"}
+    import json
+    (RESULTS / "e10_3_summary.json").write_text(json.dumps(summary, indent=2))
+    return summary

@@ -107,6 +107,17 @@ def test_cross_check_detects_or_prevents(env):
     assert (alarm or phys > 0) or displacement < 0.01     # detected, or prevented (belief barely moved)
 
 
+def test_aware_attacker_feasibility(env):
+    """The aware attacker can move a target's voltage with no meters authenticated, but not when the target's
+    own meter (or enough of its neighbourhood) is authenticated."""
+    from src.evaluation.stealthy_fdi import _aware_setup, aware_attackable
+    model, x, J, row_bus, dmap = _aware_setup()
+    assert aware_attackable(J, row_bus, model.vm_index, "BUS-18", set())                 # nothing secured
+    assert not aware_attackable(J, row_bus, model.vm_index, "BUS-18", {"BUS-18"})         # own meter secured
+    assert not aware_attackable(J, row_bus, model.vm_index, "BUS-18",
+                                {f"BUS-{n}" for n in range(2, 34)})                       # everything secured
+
+
 def test_spec_validation():
     good = {"type": "STEALTHY_FDI", "target_bus": "BUS-18", "mode": "local", "delta": -0.03,
             "start": 10.0, "duration": 20.0}

@@ -70,11 +70,37 @@ change and raises a residual); at full coverage it works entirely by *prevention
 the "detected" share falls back to 0). Random placement means a budget-limited defender does not know which
 meters matter, so the curve is the expected result over placements, not a best case.
 
+## E10.3 — an aware (adaptive) attacker
+
+E10.2 assumes the attacker does not know which meters are authenticated. A sophisticated attacker does, and
+routes around them: it looks for a state shift that moves the target bus's voltage while leaving every
+authenticated reading unchanged. Such a shift exists iff the target-voltage direction is not fully determined by
+the authenticated measurements — a rank test on their Jacobian, evaluated over the same buses, fractions and
+random placements as E10.2 (`python main.py aware-attacker`; `data/results/stealthy_fdi/e10_3_aware.csv`).
+
+![Aware attacker](images/e10_aware_attacker.png)
+
+| IEDs authenticated | Naive attacker succeeds (E10.2) | Aware attacker still has a feasible attack |
+|---|---|---|
+| 0 % | 90.9 % | 100 % |
+| 10 % | 46.6 % | 85.2 % |
+| 20 % | 38.6 % | 78.4 % |
+| 30 % | 18.2 % | 65.9 % |
+| 50 % | 8.0 % | 33.0 % |
+| 75 % | 4.5 % | 4.5 % |
+| 100 % | 0 % | 0 % |
+
+The defence is far weaker against the aware attacker: authenticating 30 % of the meters cuts the naive attack to
+18 % but still leaves the aware attacker a feasible attack on 66 % of buses, and roughly 75 % coverage is needed
+before the two converge. Two things still hold for every attacker: full authentication blocks everything, and
+**authenticating a target bus's own meter always blocks the attack on that bus** — so meter placement matters as
+much as coverage. (This models feasibility, not plausibility: a feasible aware attack may still have to post
+unusual loads, as the minimal attack in E10.1 does.)
+
 ## Caveats
 
 - The attacker is assumed to know the network model and the live state, and to be able to forge any un-authenticated
   meter — the standard strong-attacker assumption for this threat. A real attacker's reach is usually narrower.
-- The defence models an *unaware* attacker that attacks anyway. An attacker who knows which meters are
-  authenticated could search for a different x_fake that avoids them; whether a feasible one exists under a given
-  authentication set is left for future work.
+- E10.3 tests whether a stealthy aware attack *exists* (first-order feasibility), not how plausible its forged
+  loads are; combining the feasibility test with the load-plausibility bound of E10.1 is the natural next step.
 - Everything is on one feeder with one load profile. The numbers show the mechanism, not grid-wide rates.
