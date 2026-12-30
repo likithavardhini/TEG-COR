@@ -1,5 +1,7 @@
 # TEG-COR: telling cyberattacks from physical faults on a power grid
 
+[![tests](https://github.com/likithavardhini/TEG-COR/actions/workflows/tests.yml/badge.svg)](https://github.com/likithavardhini/TEG-COR/actions/workflows/tests.yml)
+
 **TEG-COR** (Temporal Event Graph CORrelation) watches a simulated power-distribution grid and, whenever alerts
 start to fire, decides what is happening:
 
